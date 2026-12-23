@@ -1,0 +1,711 @@
+% =====================================================================
+%  BER Performance Analysis of Zero-Forcing (ZF) Receivers in
+%  Spatial Multiplexing MIMO Systems  --  Project Report
+%  Compile with:  pdflatex WMC_Report.tex  (run twice for TOC / references)
+%  Works on Overleaf (pdfLaTeX).  Folder layout:
+%     WMC_Report.tex
+%     Report images (prefix report_)   mimo_zf_ber.png, mimo_zf_comparison.png,
+%                mimo_signal_timeline.png, mimo_channel_matrix.png
+%     MATLAB scripts in this folder      mimo_zf_ber.m, mimo_zf_comparison.m
+% =====================================================================
+\documentclass[12pt,a4paper]{report}
+
+% ---------------------------------------------------------------------
+%  EDIT THESE DETAILS
+% ---------------------------------------------------------------------
+\newcommand{\ProjectTitle}{Bit Error Rate (BER) Performance Analysis of Zero-Forcing (ZF) Receivers in Spatial Multiplexing MIMO Systems}
+\newcommand{\CourseName}{Wireless and Mobile Communication (WMC)}
+\newcommand{\Instructor}{Dr. Kiran Gunde}
+\newcommand{\Institute}{Gati Shakti Vishwavidyalaya, Vadodara}
+\newcommand{\Department}{Department of Electronics and Communication Engineering}
+\newcommand{\Programme}{B.Tech (ECE), Final Year}
+\newcommand{\SubmissionDate}{November 2026}
+
+% ---------------------------------------------------------------------
+%  Packages
+% ---------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{mathptmx}                 % Times-style text and maths
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs,array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.misc}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------------------------------------------------------------
+%  Formatting required by the course:
+%  Body 12 pt Times, 1.5 line spacing, justified; headings 14-18 pt bold.
+% ---------------------------------------------------------------------
+\onehalfspacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\sloppy
+
+\titleformat{\chapter}[display]
+{\bfseries\centering\fontsize{18}{22}\selectfont}
+{\fontsize{18}{22}\selectfont CHAPTER \thechapter}{8pt}
+{\fontsize{18}{22}\selectfont\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{0pt}{24pt}
+\titleformat{\section}
+{\bfseries\fontsize{16}{20}\selectfont}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{16pt}{6pt}
+\titleformat{\subsection}
+{\bfseries\fontsize{14}{18}\selectfont}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+
+\renewcommand{\cfttoctitlefont}{\hfill\bfseries\fontsize{18}{22}\selectfont}
+\renewcommand{\cftaftertoctitle}{\hfill}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape \leftmark}
+\fancyhead[R]{\small\itshape BER Analysis of ZF Receivers}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\lstset{
+	language=Matlab,
+	basicstyle=\ttfamily\scriptsize,
+	keywordstyle=\color{blue!70!black}\bfseries,
+	commentstyle=\color{green!40!black}\itshape,
+	stringstyle=\color{red!60!black},
+	numbers=left, numberstyle=\tiny\color{gray}, numbersep=6pt,
+	breaklines=true, frame=single, framerule=0.3pt,
+	showstringspaces=false, tabsize=4
+}
+\newcommand{\includecode}[2]{%
+	\IfFileExists{#1}{\lstinputlisting[caption={#2}]{#1}}%
+	{\textbf{\textcolor{red}{[Place \texttt{\detokenize{#1}} next to this file to print the listing here.]}}}}
+\newcommand{\safefig}[2][0.9\textwidth]{%
+	\IfFileExists{#2}{\includegraphics[width=#1]{#2}}%
+	{\fbox{\parbox{#1}{\centering\vspace{3cm}\textcolor{red}{Missing figure: \texttt{\detokenize{#2}}}\vspace{3cm}}}}}
+
+% maths shortcuts
+\newcommand{\Hmat}{\mathbf{H}}
+\newcommand{\xvec}{\mathbf{x}}
+\newcommand{\yvec}{\mathbf{y}}
+\newcommand{\nvec}{\mathbf{n}}
+\newcommand{\Wzf}{\mathbf{W}_{\mathrm{ZF}}}
+\newcommand{\her}{^{\mathsf{H}}}
+\newcommand{\CN}{\mathcal{CN}}
+
+\setlist{itemsep=2pt,topsep=4pt}
+
+% =====================================================================
+\begin{document}
+	% =====================================================================
+	
+	% ---------------------------------------------------------------------
+	%  TITLE PAGE
+	% ---------------------------------------------------------------------
+	\begin{titlepage}
+		\centering
+		\singlespacing
+		{\bfseries\fontsize{16}{20}\selectfont \MakeUppercase{\Institute}\par}
+		\vspace{4pt}
+		{\large \Department\par}
+		\vspace{1.2cm}
+		\IfFileExists{figures/logo.png}{\includegraphics[height=3cm]{figures/logo.png}\par\vspace{1cm}}{\vspace{1cm}}
+		{\large A Project Report on\par}
+		\vspace{0.6cm}
+		{\bfseries\fontsize{20}{26}\selectfont \ProjectTitle\par}
+		\vspace{1.2cm}
+		{\large Submitted for the course\par}
+		{\bfseries\large \CourseName\par}
+		\vspace{1.2cm}
+		{\large\textbf{Submitted by}\par}
+		\vspace{6pt}
+		\begin{tabular}{ll}
+			\textbf{Assir Thota} & 23EC017\\[3pt]
+			\textbf{Ayush Vaibhav Gond} & 23EC020\\[3pt]
+			\textbf{Shreya Mohanty} & 23EC049\\[3pt]
+			\textbf{Srijan Gupta} & 23EC051\\
+		\end{tabular}
+		\vspace{1cm}
+		
+		{\large\textbf{Under the guidance of}\par}
+		{\large \Instructor\par}
+		\vfill
+		{\large \Programme\par}
+		{\large \SubmissionDate\par}
+	\end{titlepage}
+	
+	\pagenumbering{roman}
+	\setcounter{page}{2}
+	
+	% ---------------------------------------------------------------------
+	%  ACKNOWLEDGEMENT
+	% ---------------------------------------------------------------------
+	\chapter*{Acknowledgement}
+	\addcontentsline{toc}{chapter}{Acknowledgement}
+	
+	We would like to sincerely thank \textbf{\Instructor} for assigning this project and for the guidance that helped us understand zero-forcing detection and carry out the MATLAB simulations with confidence. We are also grateful to the faculty of the \Department, \Institute, for their teaching and for providing the facilities needed to complete this work.
+	
+	We also thank all the members of our group for their teamwork and cooperation, and our families and friends for their constant support and encouragement throughout this project.
+	
+	% ---------------------------------------------------------------------
+	%  ABSTRACT
+	% ---------------------------------------------------------------------
+	\chapter*{Abstract}
+	\addcontentsline{toc}{chapter}{Abstract}
+	Modern wireless systems use several antennas to send more than one data stream at the same time. This is called spatial multiplexing MIMO. The receiver then has to separate the mixed streams. One simple way to do this is the zero-forcing (ZF) receiver, which uses the channel matrix to undo the mixing. Its drawback is that it also boosts the noise, so it makes more errors.
+	
+	In this project we measured how many bit errors a ZF receiver makes. We used MATLAB simulations with BPSK modulation, Rayleigh fading and noise. We tested a $2\times2$ system (2 transmit and 2 receive antennas) and a $2\times4$ system, and compared the results with theory. The simulations and theory matched closely. At $E_b/N_0=10$~dB, the $2\times2$ system makes about 2.3 errors per 100 bits, while the $2\times4$ system makes only about 1.3 errors per 10,000 bits, which is roughly 183 times fewer. The main conclusion is that ZF works well only when the receiver has more antennas than the transmitter.
+	
+	\medskip
+	\noindent\textbf{Keywords:} MIMO, spatial multiplexing, zero-forcing, BER, Rayleigh fading, BPSK, MATLAB.
+	
+	% ---------------------------------------------------------------------
+	%  CONTENTS
+	% ---------------------------------------------------------------------
+	\singlespacing
+	\tableofcontents
+	\clearpage
+	
+	% ---------------------------------------------------------------------
+	%  ABBREVIATIONS
+	% ---------------------------------------------------------------------
+	\chapter*{List of Abbreviations}
+	\addcontentsline{toc}{chapter}{List of Abbreviations}
+	\singlespacing
+	\begin{tabular}{@{}p{3.2cm}p{11.5cm}@{}}
+		\toprule
+		\textbf{Abbreviation} & \textbf{Meaning}\\
+		\midrule
+		AWGN & Additive white Gaussian noise\\
+		BER & Bit error rate\\
+		BPSK & Binary phase-shift keying\\
+		CSI & Channel state information\\
+		i.i.d. & Independent and identically distributed\\
+		MIMO & Multiple-input multiple-output\\
+		ML & Maximum likelihood\\
+		MMSE & Minimum mean-square error\\
+		SNR & Signal-to-noise ratio\\
+		ZF & Zero-forcing\\
+		\midrule
+		$N_t,\,N_r$ & Number of transmit and receive antennas\\
+		$\Hmat$ & Channel matrix\\
+		$E_b/N_0$ & Bit energy to noise power spectral density ratio\\
+		$L$ & Diversity order of the ZF receiver\\
+		\bottomrule
+	\end{tabular}
+	\onehalfspacing
+	
+	\clearpage
+	\pagenumbering{arabic}
+	\setcounter{page}{1}
+	
+	% =====================================================================
+	\chapter{Introduction}
+	% =====================================================================
+	
+	\section{Overview}
+	The demand for wireless data keeps growing because of video streaming, cloud services and mobile broadband. Since spectrum and transmit power are limited, simply using more bandwidth or power is not a practical way to increase data rate. Multiple-input multiple-output (MIMO) technology solves this by using several antennas at both the transmitter and the receiver. It raises the data rate without extra bandwidth or power, and it is used in Wi-Fi, LTE and 5G \cite{foschini1998,telatar1999}.
+	
+	In \emph{spatial multiplexing}, each transmit antenna sends its own data stream at the same time and on the same frequency. Every receive antenna therefore receives a mixture of all the streams, and the receiver must separate them. The zero-forcing (ZF) receiver is one of the simplest ways to do this. It removes the mixing completely, but it also increases the noise, so its error performance needs to be studied. This project studies the bit error rate (BER) of the ZF receiver using MATLAB simulation and compares it with theory.
+	
+	\section{Problem Statement}
+	The assigned project title is \textit{``\ProjectTitle''}. The problem is to find out, by theory and by MATLAB simulation, how the bit error rate of a ZF receiver changes with the signal-to-noise ratio and with the number of receive antennas, for a spatial multiplexing MIMO system using BPSK over a Rayleigh fading channel with noise.
+	
+	\section{Objectives}
+	The objectives of this project are:
+	\begin{enumerate}
+		\item to model a spatial multiplexing MIMO link with Rayleigh fading and AWGN;
+		\item to understand the working of the zero-forcing receiver;
+		\item to implement the system in MATLAB without using any toolbox;
+		\item to calculate the BER of the ZF receiver for $2\times2$ and $2\times4$ systems and compare it with the theoretical BER; and
+		\item to study the effect of adding more receive antennas on the BER.
+	\end{enumerate}
+	
+	\section{Assumptions}\label{sec:assump}
+	The following assumptions are made in this project.
+	\begin{itemize}
+		\item The channel is flat Rayleigh fading, and its coefficients are independent and change for every symbol.
+		\item The receiver knows the channel exactly (perfect CSI); the transmitter does not.
+		\item The modulation is BPSK, and no channel coding is used.
+		\item Each transmit antenna sends symbols of unit energy.
+		\item The noise is complex Gaussian (AWGN) and independent at each receive antenna.
+		\item Synchronisation is perfect, and there is no correlation between antennas.
+	\end{itemize}
+	MMSE and ML receivers are discussed only for comparison and are not simulated.
+	
+	% =====================================================================
+	\chapter{Literature Review}
+	% =====================================================================
+	
+	\section{Fading Channel}
+	In wireless communication, the signal reaches the receiver through many paths, which add up with different phases. When there is no direct line-of-sight path, the amplitude of the received signal follows the \emph{Rayleigh distribution}, and the channel is called a Rayleigh fading channel \cite{proakis2008,goldsmith2005}. Because of fading, the received signal power changes randomly, and deep fades cause most of the bit errors. For this reason, the BER of a single-antenna system over a Rayleigh channel falls very slowly as the SNR increases.
+	
+	\section{MIMO and Spatial Multiplexing}
+	Foschini and Gans, and Telatar, showed that using multiple antennas at both ends increases the capacity of a wireless link roughly in proportion to the smaller number of antennas, without extra bandwidth or power \cite{foschini1998,telatar1999}. This gain is obtained by spatial multiplexing, in which different data streams are sent from different antennas. The V-BLAST architecture is a well-known example \cite{wolniansky1998}. The price of this higher data rate is that the receiver must separate the mixed streams \cite{tse2005}.
+	
+	\section{Diversity}
+	Diversity means giving the receiver several independently faded copies of the same information, so that it is unlikely that all copies are in a deep fade together. The number of such independent copies is called the \emph{diversity order}. A higher diversity order makes the BER fall faster as the SNR increases, and on a BER plot it appears as a steeper curve \cite{proakis2008}.
+	
+	\section{MIMO Detection Techniques}
+	Several receivers can separate the streams in a spatial multiplexing system \cite{paulraj2003}. Table~\ref{tab:detectors} compares the three most common ones.
+	
+	\begin{table}[H]
+		\centering
+		\singlespacing
+		\caption{Comparison of common MIMO detectors.}
+		\label{tab:detectors}
+		\begin{tabular}{@{}p{2.2cm}p{5.8cm}p{3.2cm}p{3.2cm}@{}}
+			\toprule
+			\textbf{Detector} & \textbf{Idea} & \textbf{Complexity} & \textbf{BER performance}\\
+			\midrule
+			ML & Tries all possible transmitted symbols and picks the closest one & Very high & Best\\[3pt]
+			ZF & Multiplies the received signal by the inverse of the channel & Low & Poorest of the three\\[3pt]
+			MMSE & Like ZF, but also takes the noise level into account & Low & Better than ZF at low SNR\\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	The ZF receiver is the simplest to implement and understand. A ZF receiver with $N_r$ receive antennas and $N_t$ transmit antennas has a diversity order of $N_r-N_t+1$ \cite{winters1994,paulraj2003}. This is the key result used in this project.
+	
+	% =====================================================================
+	\chapter{System Model}
+	% =====================================================================
+	
+	\section{Block Diagram}
+	Figure~\ref{fig:blockdiagram} shows the system simulated in this project. Two random bit streams are converted to BPSK symbols and sent from two transmit antennas at the same time. The channel mixes the two streams and adds noise. The ZF receiver separates the streams, and a decision block converts them back to bits, which are compared with the transmitted bits to find the BER.
+	
+	\begin{figure}[H]
+		\centering
+		\begin{tikzpicture}[
+			node distance=7mm,
+			blk/.style={draw,rectangle,rounded corners=2pt,minimum height=11mm,minimum width=19mm,align=center,font=\small,fill=blue!6},
+			chan/.style={draw,rectangle,minimum height=20mm,minimum width=24mm,align=center,font=\small,fill=orange!12},
+			ar/.style={-{Latex[length=2mm]},thick}]
+			\node[blk] (bits) {Random\\bits};
+			\node[blk,right=of bits] (mod) {BPSK\\mapper};
+			\node[chan,right=11mm of mod] (ch) {MIMO channel\\$\mathbf{y}=\mathbf{Hx}+\mathbf{n}$\\(Rayleigh + AWGN)};
+			\node[blk,right=11mm of ch] (zf) {ZF\\detector};
+			\node[blk,right=of zf] (dem) {BPSK\\decision};
+			\draw[ar] (bits)--(mod);
+			\draw[ar] (mod.east)++(0,0.35)--node[above,font=\scriptsize]{$x_1$}([yshift=0.35cm]ch.west|-mod.east);
+			\draw[ar] (mod.east)++(0,-0.35)--node[below,font=\scriptsize]{$x_2$}([yshift=-0.35cm]ch.west|-mod.east);
+			\draw[ar] ([yshift=0.35cm]ch.east|-mod.east)--node[above,font=\scriptsize]{$y_1$}([yshift=0.35cm]zf.west|-mod.east);
+			\draw[ar] ([yshift=-0.35cm]ch.east|-mod.east)--node[below,font=\scriptsize]{$y_2$}([yshift=-0.35cm]zf.west|-mod.east);
+			\draw[ar] (zf)--(dem);
+			\node[below=7mm of ch,font=\small] (noise) {AWGN $\mathbf{n}$};
+			\draw[ar] (noise)--(ch);
+			\node[below=2mm of dem,font=\small,align=center] (out) {Recovered\\bits};
+			\draw[ar] (dem)--(out);
+		\end{tikzpicture}
+		\caption{Block diagram of the $2\times2$ spatial multiplexing system with a ZF receiver.}
+		\label{fig:blockdiagram}
+	\end{figure}
+	
+	\section{Signal Model}
+	For a system with $N_t$ transmit and $N_r$ receive antennas, the received signal in one symbol interval is
+	\begin{equation}
+		\yvec=\Hmat\xvec+\nvec,
+		\label{eq:model}
+	\end{equation}
+	where $\xvec$ is the vector of transmitted symbols, $\yvec$ is the vector of received signals, $\Hmat$ is the $N_r\times N_t$ channel matrix and $\nvec$ is the noise vector. For the $2\times2$ case this is
+	\begin{equation}
+		\begin{bmatrix}y_1\\y_2\end{bmatrix}=
+		\begin{bmatrix}h_{11}&h_{12}\\h_{21}&h_{22}\end{bmatrix}
+		\begin{bmatrix}x_1\\x_2\end{bmatrix}+
+		\begin{bmatrix}n_1\\n_2\end{bmatrix},
+		\label{eq:model22}
+	\end{equation}
+	where $h_{ij}$ is the channel from transmit antenna $j$ to receive antenna $i$. Each received signal is therefore a mixture, $y_i=h_{i1}x_1+h_{i2}x_2+n_i$, and does not contain only one stream.
+	
+	\section{Rayleigh Fading Channel}
+	Each channel coefficient $h_{ij}$ is a complex Gaussian random number with zero mean and unit average power, and all coefficients are independent. A new channel matrix is generated for every symbol. In MATLAB, each coefficient is generated as \texttt{(randn + 1i*randn)/sqrt(2)}. Figure~\ref{fig:chanmat} shows one channel matrix produced by the simulation. The colour shows the magnitude of each coefficient, and the labels show the complex values.
+	
+	\begin{figure}[H]
+		\centering
+		\safefig[0.62\textwidth]{report_mimo_channel_matrix.png}
+		\caption{A sample $2\times2$ channel matrix from the simulation. Rows are receive antennas and columns are transmit antennas.}
+		\label{fig:chanmat}
+	\end{figure}
+	
+	\section{BPSK Modulation}
+	In BPSK each bit is mapped to one of two symbols:
+	\begin{equation}
+		x=1-2b,\qquad b\in\{0,1\},
+	\end{equation}
+	so bit 0 becomes $+1$ and bit 1 becomes $-1$. At the receiver, if the real part of the estimated symbol is positive the bit is decided as 0, otherwise as 1.
+	
+	\section{Noise and SNR}
+	The noise is complex AWGN with power $N_0$. Each symbol has unit energy, so $E_b=1$ and the noise power for a given $E_b/N_0$ (in dB) is
+	\begin{equation}
+		N_0=\frac{1}{E_b/N_0}=10^{-(E_b/N_0)_{\mathrm{dB}}/10}.
+	\end{equation}
+	Here $E_b/N_0$ is the SNR per transmitted bit. The same definition is used for all antenna configurations, so the $2\times2$ and $2\times4$ systems are compared at the same transmit power.
+	
+	\section{Simulation Parameters}
+	Table~\ref{tab:params} lists the parameters used in the simulations.
+	
+	\begin{table}[H]
+		\centering
+		\singlespacing
+		\caption{Simulation parameters.}
+		\label{tab:params}
+		\begin{tabular}{@{}p{5.5cm}p{9cm}@{}}
+			\toprule
+			\textbf{Parameter} & \textbf{Value}\\
+			\midrule
+			Antenna configurations ($N_t\times N_r$) & $2\times2$ and $2\times4$\\
+			Modulation & BPSK, no coding\\
+			Channel & Flat Rayleigh fading, new draw for every symbol\\
+			Noise & Complex AWGN\\
+			Receiver & Zero-forcing\\
+			Channel knowledge & Perfect at the receiver\\
+			$E_b/N_0$ range, $2\times2$ baseline & 0 to 30~dB in steps of 5~dB\\
+			$E_b/N_0$ range, comparison & 0 to 12~dB in steps of 2~dB\\
+			Bits per SNR point & $4\times10^5$ (baseline), $10^6$ (comparison)\\
+			Software & MATLAB (base functions only, no toolbox)\\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	% =====================================================================
+	\chapter{Zero-Forcing Receiver}
+	% =====================================================================
+	
+	\section{What is a Zero-Forcing Receiver?}
+	In a spatial multiplexing system, each receive antenna hears a mixture of all the transmitted streams. The zero-forcing (ZF) receiver is a linear receiver that separates these streams by \emph{forcing the interference from the other streams to zero}. It does this by multiplying the received signal with the inverse of the channel matrix. Because the receiver knows the channel, this multiplication cancels the mixing caused by the channel, and each stream can then be detected on its own.
+	
+	\section{Working of the ZF Receiver}
+	The ZF receiver works in the following steps.
+	\begin{enumerate}
+		\item The receiver estimates the channel matrix $\Hmat$ (in this project, $\Hmat$ is assumed to be known exactly).
+		\item It calculates the ZF filter, which is the (pseudo-)inverse of the channel matrix:
+		\begin{equation}
+			\Wzf=(\Hmat\her\Hmat)^{-1}\Hmat\her .
+			\label{eq:zf}
+		\end{equation}
+		For a square channel matrix, such as $2\times2$, this is simply $\Hmat^{-1}$.
+		\item It multiplies the received vector by this filter to get the estimates of the transmitted symbols:
+		\begin{equation}
+			\hat{\xvec}=\Wzf\,\yvec=\xvec+\Wzf\,\nvec .
+			\label{eq:zfout}
+		\end{equation}
+		\item Each estimated symbol is passed to the BPSK decision block, which gives the recovered bit.
+	\end{enumerate}
+	Equation~\eqref{eq:zfout} shows the main property of ZF: the estimate contains only the wanted symbols $\xvec$ plus a noise term. The interference between the streams is completely removed.
+	
+	\section{Noise Enhancement}
+	The only problem with ZF is the noise term $\Wzf\nvec$ in \eqref{eq:zfout}. The filter $\Wzf$ is designed only to remove interference and does not consider the noise, so it can \emph{amplify the noise}. This is called noise enhancement. The amplification is small when the channel is well behaved, but it becomes very large when the channel matrix is close to singular, that is, when the signals from the two transmit antennas look almost the same at the receiver. Such bad channels occur from time to time in Rayleigh fading, and they are the main reason why the ZF receiver makes errors.
+	
+	\section{Advantages and Disadvantages}
+	Table~\ref{tab:advdis} summarises the advantages and disadvantages of the ZF receiver.
+	
+	\begin{table}[H]
+		\centering
+		\singlespacing
+		\caption{Advantages and disadvantages of the ZF receiver.}
+		\label{tab:advdis}
+		\begin{tabular}{@{}p{7.2cm}p{7.2cm}@{}}
+			\toprule
+			\textbf{Advantages} & \textbf{Disadvantages}\\
+			\midrule
+			Simple to understand and implement & Amplifies the noise (noise enhancement)\\[3pt]
+			Low complexity compared with ML & Ignores the noise level when the filter is designed\\[3pt]
+			Completely removes interference between streams & Performs poorly when the channel is nearly singular\\[3pt]
+			Each stream can be detected separately & Needs the channel to be known and $N_r\ge N_t$\\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	% =====================================================================
+	\chapter{Theoretical BER Analysis}
+	% =====================================================================
+	
+	\section{Bit Error Rate}
+	The bit error rate (BER) is the fraction of transmitted bits that are received wrongly:
+	\begin{equation}
+		\mathrm{BER}=\frac{\text{number of bits in error}}{\text{total number of bits sent}} .
+	\end{equation}
+	For example, 10 errors in 1000 bits gives a BER of 0.01. The BER is plotted against $E_b/N_0$ on a logarithmic scale, and a faster-falling curve means a better system.
+	
+	\section{BER of BPSK}
+	For BPSK over a channel with only noise (AWGN), the BER is $Q\!\left(\sqrt{2E_b/N_0}\right)$, which falls very quickly as the SNR increases. Over a Rayleigh fading channel with a single antenna, the BER is much worse and falls only as $1/(4E_b/N_0)$, that is, by a factor of 10 for every 10~dB increase in SNR \cite{proakis2008}. The reason is that, in fading, the errors mainly happen during deep fades.
+	
+	\section{BER of the ZF Receiver}
+	After zero-forcing, each stream can be treated as a separate BPSK link. The quality of this link depends on how much the ZF filter amplifies the noise. For a Rayleigh channel with $N_t$ transmit and $N_r$ receive antennas, the effect is the same as combining
+	\begin{equation}
+		L=N_r-N_t+1
+	\end{equation}
+	independent fading branches \cite{winters1994,paulraj2003}. The number $L$ is called the diversity order of the ZF receiver. The average BER of BPSK is then given by the standard result for $L$ diversity branches \cite{proakis2008}:
+	\begin{equation}
+		\bar P_b=\left(\frac{1-\mu}{2}\right)^{L}\sum_{k=0}^{L-1}\binom{L-1+k}{k}\left(\frac{1+\mu}{2}\right)^{k},\qquad
+		\mu=\sqrt{\frac{\gamma}{1+\gamma}},
+		\label{eq:closed}
+	\end{equation}
+	where $\gamma=E_b/N_0$ is the SNR per bit (linear scale, not dB). The two cases studied in this project follow directly from \eqref{eq:closed}.
+	
+	\textbf{$2\times2$ system ($L=1$):}
+	\begin{equation}
+		\bar P_b=\frac12\left(1-\sqrt{\frac{\gamma}{1+\gamma}}\right).
+		\label{eq:ber22}
+	\end{equation}
+	
+	\textbf{$2\times4$ system ($L=3$):}
+	\begin{equation}
+		\bar P_b=\left(\frac{1-\mu}{2}\right)^{3}\left[1+3\left(\frac{1+\mu}{2}\right)+6\left(\frac{1+\mu}{2}\right)^{2}\right].
+		\label{eq:ber24}
+	\end{equation}
+	These two expressions are used to draw the theoretical curves in Chapter~7.
+	
+	\section{Diversity Order and Slope of the BER Curve}
+	At high SNR, the BER of the ZF receiver decreases as $\gamma^{-L}$. On a BER plot, this means that the curve falls by $L$ decades for every 10~dB increase in SNR. Table~\ref{tab:diversity} shows what this means for the two systems studied.
+	
+	\begin{table}[H]
+		\centering
+		\singlespacing
+		\caption{Diversity order and BER slope of the two systems.}
+		\label{tab:diversity}
+		\begin{tabular}{@{}cccc@{}}
+			\toprule
+			\textbf{System} & \textbf{Diversity order $L=N_r-N_t+1$} & \textbf{Slope (decades per 10~dB)} & \textbf{BER falls by (per 10~dB)}\\
+			\midrule
+			$2\times2$ & 1 & 1 & 10 times\\
+			$2\times4$ & 3 & 3 & 1000 times\\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	Thus, a square system has no diversity, because all the receive antennas are used up in separating the streams. Each receive antenna beyond $N_t$ adds one more order of diversity, which is why more receive antennas improve the BER so much.
+	
+	% =====================================================================
+	\chapter{MATLAB Implementation}
+	% =====================================================================
+	
+	\section{Approach}
+	The simulation was written in MATLAB using only the basic functions, so no toolbox is needed. Every block of the system (bit generation, BPSK, channel, noise, ZF and error counting) is written explicitly, so each step can be understood and explained. All symbols are processed together using vector operations, which makes the program fast. A fixed random seed (\texttt{rng(1)}) is used so that the results can be repeated exactly. Two programs were written: \texttt{mimo\_zf\_ber.m} for the $2\times2$ baseline and \texttt{mimo\_zf\_comparison.m} for the $2\times2$ versus $2\times4$ comparison. Both are given in Appendix~A.
+	
+	\section{Simulation Steps}
+	The program follows these steps for each value of $E_b/N_0$:
+	\begin{enumerate}
+		\item Generate random bits for each transmit antenna.
+		\item Convert the bits to BPSK symbols ($0\rightarrow+1$, $1\rightarrow-1$).
+		\item Generate the Rayleigh fading channel matrix.
+		\item Generate the AWGN for the given $E_b/N_0$ and compute the received signal $\yvec=\Hmat\xvec+\nvec$.
+		\item Apply the ZF receiver to estimate the transmitted symbols.
+		\item Decide the bits (positive real part $\rightarrow$ 0, negative $\rightarrow$ 1).
+		\item Count the errors, compute the BER, and compare it with the theoretical BER.
+	\end{enumerate}
+	Figure~\ref{fig:flow} shows the same steps as a flowchart.
+	
+	\begin{figure}[H]
+		\centering
+		\begin{tikzpicture}[
+			node distance=6.5mm,
+			p/.style={draw,rectangle,rounded corners=2pt,minimum height=8mm,minimum width=7.5cm,align=center,font=\small,fill=blue!6},
+			d/.style={draw,diamond,aspect=3,minimum width=4cm,align=center,font=\small,fill=orange!12,inner sep=1pt},
+			t/.style={draw,rounded rectangle,minimum height=8mm,align=center,font=\small,fill=green!10},
+			ar/.style={-{Latex[length=2mm]},thick}]
+			\node[t] (start) {Start: set $N_t,N_r$, number of symbols, $E_b/N_0$ values};
+			\node[p,below=of start] (bits) {Generate random bits; BPSK mapping};
+			\node[p,below=of bits] (chan) {Generate Rayleigh channel for every symbol};
+			\node[d,below=of chan] (loop) {Next $E_b/N_0$\\value?};
+			\node[p,below=9mm of loop] (noise) {Generate AWGN; $\mathbf{y}=\mathbf{Hx}+\mathbf{n}$};
+			\node[p,below=of noise] (zf) {ZF detection};
+			\node[p,below=of zf] (dec) {BPSK decision; count errors; compute BER};
+			\node[p,below=of dec,fill=green!10] (plot) {Compare with theory; plot BER};
+			\node[t,below=of plot] (end) {End};
+			\draw[ar] (start)--(bits);
+			\draw[ar] (bits)--(chan);
+			\draw[ar] (chan)--(loop);
+			\draw[ar] (loop)--node[right,font=\scriptsize]{yes}(noise);
+			\draw[ar] (noise)--(zf);
+			\draw[ar] (zf)--(dec);
+			\draw[ar] (dec.west)--++(-4.6,0)|-node[near start,left,font=\scriptsize,xshift=-1mm]{loop}(loop.west);
+			\draw[ar] (loop.east)--++(2.6,0)|-node[near start,right,font=\scriptsize,xshift=1mm]{no}(plot.east);
+			\draw[ar] (plot)--(end);
+		\end{tikzpicture}
+		\caption{Flowchart of the MATLAB simulation.}
+		\label{fig:flow}
+	\end{figure}
+	
+	\section{Main MATLAB Commands Used}
+	Table~\ref{tab:matlab} lists the main MATLAB commands used for each block.
+	
+	\begin{table}[H]
+		\centering
+		\singlespacing
+		\caption{Main MATLAB commands used in the simulation.}
+		\label{tab:matlab}
+		\begin{tabular}{@{}p{4.3cm}p{10.2cm}@{}}
+			\toprule
+			\textbf{Block} & \textbf{MATLAB command}\\
+			\midrule
+			Random bits & \texttt{bits = randi([0 1], Nt, numSymbols);}\\
+			BPSK mapping & \texttt{x = 1 - 2*bits;}\\
+			Rayleigh channel & \texttt{h = (randn + 1i*randn)/sqrt(2);}\\
+			Noise & \texttt{n = sqrt(N0/2)*(randn + 1i*randn);}\\
+			Received signal & \texttt{y = H*x + n;} (written element by element)\\
+			ZF detection & \texttt{xHat = inv(H)*y;} (written in closed form for speed)\\
+			Decision & \texttt{bitsHat = real(xHat) < 0;}\\
+			BER & \texttt{BER = sum(bitsHat(:) \~{}= bits(:)) / totalBits;}\\
+			Plot & \texttt{semilogy(EbN0dB, BER)}\\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	\section{Accuracy of the Results}
+	The BER is estimated by counting errors, so the result is accurate only if enough errors are counted. The $2\times2$ baseline uses $4\times10^5$ bits per SNR point and the comparison uses $10^6$ bits per point. At the lowest BER of the $2\times4$ system (12~dB), only 34 errors were counted, so that point is less accurate than the others. Using more bits improves the accuracy.
+	
+	% =====================================================================
+	\chapter{Results and Discussion}
+	% =====================================================================
+	
+	\section{BER of the $2\times2$ ZF Receiver}
+	Figure~\ref{fig:ber22} shows the simulated BER of the $2\times2$ ZF receiver together with the theoretical BER from \eqref{eq:ber22}, for $E_b/N_0$ from 0 to 30~dB.
+	
+	\begin{figure}[H]
+		\centering
+		\safefig[0.88\textwidth]{report_mimo_zf_ber.png}
+		\caption{BER of the $2\times2$ ZF receiver with BPSK over Rayleigh fading: simulation (markers) and theory (dashed line).}
+		\label{fig:ber22}
+	\end{figure}
+	
+	The simulated points lie on the theoretical curve at all SNR values, which shows that the simulation is correct. The curve falls by only one decade for every 10~dB, which is the slope for diversity order $L=1$. Even at 30~dB, about one bit in 4000 is still received wrongly. This is because deep fades make the channel almost singular and the ZF receiver amplifies the noise. Table~\ref{tab:baseline} lists the values.
+	
+	\begin{table}[H]
+		\centering
+		\singlespacing
+		\caption{Simulated and theoretical BER of the $2\times2$ ZF receiver.}
+		\label{tab:baseline}
+		\begin{tabular}{@{}ccc@{}}
+			\toprule
+			$E_b/N_0$ (dB) & Simulated BER & Theoretical BER\\
+			\midrule
+			0  & \textcolor{red}{\texttt{[fill]}} & $1.464\times10^{-1}$\\
+			5  & \textcolor{red}{\texttt{[fill]}} & $6.42\times10^{-2}$\\
+			10 & \textcolor{red}{\texttt{[fill]}} & $2.33\times10^{-2}$\\
+			15 & \textcolor{red}{\texttt{[fill]}} & $7.7\times10^{-3}$\\
+			20 & \textcolor{red}{\texttt{[fill]}} & $2.5\times10^{-3}$\\
+			25 & \textcolor{red}{\texttt{[fill]}} & $7.9\times10^{-4}$\\
+			30 & \textcolor{red}{\texttt{[fill]}} & $2.5\times10^{-4}$\\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	\section{Signal Processing Stages at 10~dB}\label{sec:stages}
+	Figure~\ref{fig:timeline} follows 20 symbols through the system at $E_b/N_0=10$~dB. Rows 1 to 4 show the transmitted bits and their BPSK symbols ($\pm1$) for the two transmit antennas. Rows 5 and 6 show the signals at the two receive antennas. These do not look like the transmitted data, because each receive antenna receives a mixture of both streams plus noise. Rows 7 and 8 show the output of the ZF receiver, and rows 9 and 10 show the recovered bits.
+	
+	\begin{figure}[H]
+		\centering
+		\safefig[0.95\textwidth]{report_mimo_signal_timeline.png}
+		\caption{Signal timeline at $E_b/N_0=10$~dB, from transmitted bits (top) to recovered bits (bottom). Solid lines are real parts and dashed lines are imaginary parts.}
+		\label{fig:timeline}
+	\end{figure}
+	
+	After ZF, the real parts of the estimates are close to $+1$ and $-1$, which are the transmitted BPSK values, and the imaginary parts are close to zero. The variation around these values is the noise. In this window, all 40 transmitted bits (20 per stream) were recovered correctly. This agrees with the average BER of about $2.3\times10^{-2}$ at 10~dB, because less than one error is expected in 40 bits.
+	
+	\section{Comparison of $2\times2$ and $2\times4$ Systems}
+	Figure~\ref{fig:cmp} compares the two systems for $E_b/N_0$ from 0 to 12~dB, and Table~\ref{tab:cmp} gives the values. The improvement factor is the BER of the $2\times2$ system divided by the BER of the $2\times4$ system.
+	
+	\begin{figure}[H]
+		\centering
+		\safefig[0.88\textwidth]{report_mimo_zf_comparison.png}
+		\caption{BER of the $2\times2$ and $2\times4$ ZF receivers: simulation (markers) and theory (dashed lines).}
+		\label{fig:cmp}
+	\end{figure}
+	
+	\begin{table}[H]
+		\centering
+		\singlespacing
+		\caption{Simulated (S) and theoretical (T) BER of the $2\times2$ and $2\times4$ ZF receivers, and the improvement factor.}
+		\label{tab:cmp}
+		\footnotesize
+		\setlength{\tabcolsep}{4pt}
+		\begin{tabular}{@{}rrrrrrrr@{}}
+			\toprule
+			$E_b/N_0$ & \multicolumn{2}{c}{$2\times2$ BER} & \multicolumn{3}{c}{$2\times4$ BER} & \multicolumn{2}{c}{Improvement}\\
+			\cmidrule(lr){2-3}\cmidrule(lr){4-6}\cmidrule(lr){7-8}
+			(dB) & S & T & Errors & S & T & S & T\\
+			\midrule
+			0  & 0.1464 & 0.1464 & 25109 & 0.02511 & 0.02491 & 5.8$\times$   & 5.9$\times$\\
+			2  & 0.1086 & 0.1085 & 10791 & 0.01079 & 0.01078 & 10.1$\times$  & 10.1$\times$\\
+			4  & 0.0771 & 0.0771 & 4007  & 0.004007 & 0.004075 & 19.2$\times$ & 18.9$\times$\\
+			6  & 0.0526 & 0.0530 & 1384  & 0.001384 & 0.001373 & 38.0$\times$ & 38.6$\times$\\
+			8  & 0.0357 & 0.0355 & 434   & 0.000434 & 0.000422 & 82.2$\times$ & 83.9$\times$\\
+			10 & 0.0232 & 0.0233 & 127   & 0.000127 & 0.000122 & 182.6$\times$ & 191.3$\times$\\
+			12 & 0.0151 & 0.0151 & 34    & 0.000034 & 0.000033 & 445.1$\times$ & 450.8$\times$\\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	The following points can be observed from Figure~\ref{fig:cmp} and Table~\ref{tab:cmp}.
+	\begin{enumerate}
+		\item \textbf{Simulation matches theory.} For both systems, the simulated BER is very close to the theoretical BER at every SNR point.
+		\item \textbf{The $2\times4$ curve is much steeper.} From 10 to 12~dB, the $2\times2$ BER falls by a factor of about 1.5, while the $2\times4$ BER falls by about 3.7. This agrees with diversity orders of 1 and 3.
+		\item \textbf{More receive antennas greatly reduce the BER.} At 10~dB the $2\times4$ system has a BER of $1.3\times10^{-4}$ compared with $2.3\times10^{-2}$ for the $2\times2$ system, which is about 183 times better. The BER reduction is 82.8\% at 0~dB and 99.45\% at 10~dB. The improvement factor keeps increasing with SNR because the two curves have different slopes.
+	\end{enumerate}
+	
+	\section{Discussion}
+	\textbf{Why the $2\times2$ system performs poorly.} In a square system, all the receive antennas are used to separate the two streams, so no antenna is left to give diversity. The BER is then decided by the deep fades, and it falls slowly with SNR.
+	
+	\textbf{Effect of extra receive antennas.} With four receive antennas, two extra antennas are available beyond the number needed for separating the streams. These give extra diversity and extra received power, so the BER is much lower at the same data rate. The cost is more antennas and more hardware at the receiver.
+	
+	\textbf{Limitations.} The results are valid only under the assumptions of Section~\ref{sec:assump}. In practice, the channel must be estimated and is never known perfectly, antennas can be correlated, and higher-order modulations need a higher SNR. Also, the ZF receiver is not the best receiver: MMSE and ML receivers give a lower BER, but they were not simulated in this project.
+	
+	% =====================================================================
+	\chapter{Conclusion and Future Scope}
+	% =====================================================================
+	
+	\section{Conclusion}
+	This project studied the BER performance of the zero-forcing receiver in a spatial multiplexing MIMO system with BPSK, Rayleigh fading and AWGN. The system was simulated in MATLAB for $2\times2$ and $2\times4$ antenna configurations, and the results were compared with the theoretical BER.
+	
+	The simulation results agree closely with the theory. The $2\times2$ system has a diversity order of one, so its BER falls slowly, from $2.3\times10^{-2}$ at 10~dB to about $2.5\times10^{-4}$ at 30~dB. Adding two receive antennas gives a diversity order of three and reduces the BER at 10~dB to $1.3\times10^{-4}$, an improvement of about 183 times. It can be concluded that the ZF receiver is simple and removes interference completely, but it needs more receive antennas than transmit antennas to give a reliable performance in a fading channel.
+	
+	\section{Future Scope}
+	This work can be extended in the following ways.
+	\begin{itemize}
+		\item Simulate the MMSE and ML receivers and compare them with the ZF receiver.
+		\item Study more antenna configurations, such as $2\times3$, $4\times4$ and $4\times8$.
+		\item Use higher-order modulations such as QPSK and 16-QAM.
+		\item Include channel estimation errors and correlation between antennas.
+		\item Add channel coding to improve the BER.
+	\end{itemize}
+	
+	% =====================================================================
+	%  REFERENCES
+	% =====================================================================
+	\clearpage
+	\addcontentsline{toc}{chapter}{References}
+	\begin{thebibliography}{99}
+		\singlespacing
+		\bibitem{foschini1998} G.~J. Foschini and M.~J. Gans, ``On limits of wireless communications in a fading environment when using multiple antennas,'' \emph{Wireless Personal Communications}, vol.~6, no.~3, pp. 311--335, Mar. 1998.
+		\bibitem{telatar1999} I.~E. Telatar, ``Capacity of multi-antenna Gaussian channels,'' \emph{European Transactions on Telecommunications}, vol.~10, no.~6, pp. 585--595, Nov.--Dec. 1999.
+		\bibitem{wolniansky1998} P.~W. Wolniansky, G.~J. Foschini, G.~D. Golden, and R.~A. Valenzuela, ``V-BLAST: An architecture for realizing very high data rates over the rich-scattering wireless channel,'' in \emph{Proc. URSI Int. Symp. Signals, Systems, and Electronics (ISSSE)}, Pisa, Italy, 1998, pp. 295--300.
+		\bibitem{winters1994} J.~H. Winters, J.~Salz, and R.~D. Gitlin, ``The impact of antenna diversity on the capacity of wireless communication systems,'' \emph{IEEE Transactions on Communications}, vol.~42, no.~2/3/4, pp. 1740--1751, Feb./Mar./Apr. 1994.
+		\bibitem{proakis2008} J.~G. Proakis and M.~Salehi, \emph{Digital Communications}, 5th~ed. New York, NY, USA: McGraw-Hill, 2008.
+		\bibitem{goldsmith2005} A.~Goldsmith, \emph{Wireless Communications}. Cambridge, U.K.: Cambridge Univ. Press, 2005.
+		\bibitem{tse2005} D.~Tse and P.~Viswanath, \emph{Fundamentals of Wireless Communication}. Cambridge, U.K.: Cambridge Univ. Press, 2005.
+		\bibitem{paulraj2003} A.~Paulraj, R.~Nabar, and D.~Gore, \emph{Introduction to Space-Time Wireless Communications}. Cambridge, U.K.: Cambridge Univ. Press, 2003.
+	\end{thebibliography}
+	\onehalfspacing
+	
+	% =====================================================================
+	%  APPENDIX
+	% =====================================================================
+	\appendix
+	\chapter{MATLAB Code}
+	\section{Baseline $2\times2$ ZF Simulation}
+	\includecode{mimo_zf_ber.m}{Baseline $2\times2$ ZF BER simulation (\texttt{mimo\_zf\_ber.m}).}
+	
+	\section{$2\times2$ versus $2\times4$ Comparison}
+	\includecode{mimo_zf_comparison.m}{Comparison of $2\times2$ and $2\times4$ ZF receivers (\texttt{mimo\_zf\_comparison.m}).}
+	
+\end{document}
