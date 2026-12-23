@@ -1,0 +1,13 @@
+*.asv
+*.m~
+*.aux
+*.log
+*.toc
+*.out
+*.lof
+*.lot
+*.synctex.gz
+/mimo_zf_ber.png
+/mimo_zf_comparison.png
+/mimo_zf_comparison_results.csv
+/mimo_zf_improvement_results.csv
